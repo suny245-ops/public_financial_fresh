@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>AI 럭키드로우</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--red:#0a4fe0;--deep:#06257a;--gold:#ffe45c;--ink:#101a33;--card:#fff;--mute:#6f7a93;--soft:#eef3ff;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--deep)}body{margin:0;min-height:100%}
+body{background:radial-gradient(120% 80% at 50% 0%,#3d86ff 0%,var(--red) 45%,var(--deep) 100%) fixed;color:#fff;font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 48px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+header h1{font:400 26px/1.05 "Black Han Sans",sans-serif;margin:0;flex:1;letter-spacing:.5px}
+header h1 small{display:block;font:700 12px "Noto Sans KR";color:var(--gold);letter-spacing:0;margin-bottom:4px}
+.dot{width:10px;height:10px;border-radius:50%;background:#888;display:inline-block}
+.dot.on{background:#4be38a;box-shadow:0 0 8px #4be38a}
+.panel{background:var(--card);color:var(--ink);border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.panel h2{margin:0 0 10px;font:400 20px "Black Han Sans",sans-serif;color:var(--red)}
+.muted{color:var(--mute);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.pick{background:var(--soft);color:var(--ink);padding:10px 6px;font-weight:700}
+.pick[disabled]{opacity:.35;cursor:default;text-decoration:line-through}
+.pick.me{background:var(--red);color:#fff}
+.sym{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px}
+.sym button{font-size:30px;background:var(--soft);min-height:58px}
+.sym button[disabled]{opacity:.2}
+.primary{background:var(--gold);color:var(--deep);font-weight:900;padding:0 18px;width:100%}
+.ghost{background:transparent;color:inherit;border:1px solid currentColor;padding:0 14px;opacity:.85}
+.small{min-height:36px;font-size:14px;padding:0 10px}
+/* stage */
+.stage{background:rgba(0,0,0,.25);border:2px solid rgba(255,228,92,.5);border-radius:24px;padding:18px;text-align:center;margin-bottom:14px;position:relative;overflow:hidden;min-height:300px;display:flex;flex-direction:column;justify-content:center}
+.stage .label{color:var(--gold);font-weight:700;font-size:14px}
+.stage .gift{font:400 30px/1.15 "Black Han Sans",sans-serif;margin:4px 0 12px}
+.stage .gift .em{font-size:52px;display:block;margin-bottom:4px}
+.ai{font-size:15px;min-height:24px;color:#e4edff}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden;margin:10px auto 0;max-width:260px}
+.bar i{display:block;height:100%;width:0;background:var(--gold)}
+.reel{height:240px;overflow:hidden;position:relative;margin:4px auto 0;max-width:260px;border-radius:18px;background:rgba(255,255,255,.08)}
+.reel::before{content:"";position:absolute;left:0;right:0;top:80px;height:80px;border-top:3px solid var(--gold);border-bottom:3px solid var(--gold);z-index:2;pointer-events:none;background:rgba(255,228,92,.12)}
+.reel::after{content:"";position:absolute;inset:0;background:linear-gradient(var(--deep),transparent 30%,transparent 70%,var(--deep));opacity:.85;pointer-events:none;z-index:3}
+.strip{will-change:transform}
+.strip div{height:80px;display:flex;align-items:center;justify-content:center;font-size:54px}
+.win{font:400 34px/1.15 "Black Han Sans",sans-serif;margin-top:12px;color:var(--gold)}
+.win .em{font-size:72px;display:block}
+.aicmt{margin-top:8px;font-size:14px;color:#e4edff;background:rgba(0,0,0,.25);display:inline-block;padding:6px 12px;border-radius:999px}
+.mine{margin-top:10px;background:var(--gold);color:var(--deep);font-weight:900;border-radius:999px;display:inline-block;padding:6px 14px}
+canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:50;width:100%;height:100%}
+/* board */
+.board{display:grid;gap:8px}
+.row{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:14px;padding:8px 12px;text-align:left;color:var(--ink);width:100%}
+.row .e{font-size:26px;width:34px;text-align:center}
+.row .n{flex:1;font-weight:700}
+.row .w{font-weight:700;color:var(--red);text-align:right}
+.row.done{opacity:.55}
+.row.me{background:var(--gold);opacity:1}
+button.row{min-height:56px}
+button.row:not([disabled]):active{transform:scale(.98)}
+.tag{font-size:11px;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:2px;font-weight:700}
+.t-good{background:#ffe08a;color:#6b4b00}.t-normal{background:#dde3ee;color:#334}
+.hint{font-size:12px;color:var(--red);font-weight:700;display:block}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tabs button{flex:1;background:rgba(255,255,255,.15);color:#fff;font-weight:700}
+.tabs button.on{background:#fff;color:var(--red)}
+textarea{width:100%;min-height:200px;font:15px/1.5 ui-monospace,Menlo,monospace;border:1px solid #ddd;border-radius:12px;padding:10px;color:var(--ink);background:#fff}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;background:transparent;color:var(--ink);font-weight:700}
+.seg button.on{background:var(--red);color:#fff}
+.warn{background:#fff4d6;color:#6b4b00;border-radius:12px;padding:8px 12px;font-size:14px;margin-top:8px}
+.ok{background:#e3f7ea;color:#185c2f;border-radius:12px;padding:8px 12px;font-size:14px;margin-top:8px}
+.flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.flex>*{flex:1}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
+.modal .panel{max-width:360px;width:100%;text-align:center}
+#qr{display:flex;justify-content:center;margin:10px 0}
+#qr img,#qr canvas{width:240px;height:240px}
+.mdot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.who{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--soft);border-radius:999px;padding:4px 10px;font-size:14px;color:var(--ink);display:flex;gap:6px;align-items:center}
+.chip.off{opacity:.45}
+.chip button{min-height:24px;padding:0 6px;font-size:12px;background:#d6e2ff;border-radius:8px}
+footer{text-align:center;font-size:12px;opacity:.6;margin-top:20px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="wrap">
+  <header>
+    <h1><small>커뮤니케이션본부 · Powered by AI</small>2027 AI 럭키드로우</h1>
+    <span class="dot" id="conn" title="연결 상태"></span>
+  </header>
+  <div id="app"><div class="panel">불러오는 중…</div></div>
+  <footer>모든 화면은 실시간으로 동기화됩니다</footer>
+</div>
+<div id="modal"></div>
+
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const Q = new URLSearchParams(location.search);
+const IS_HOST = Q.has('host');
+const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+const NS = 'ldraw27';
+const SYMS = ['🐯','🐰','🐲','🦊','🐼','🐨','🦁','🐸','🐙','🦄','🐳','🐧','🦉','🐝','🦋','🍀','🌙','⭐','🔥','💎','🍉','🍒','🎈','🚀','🍩','🎸','⚽','🌈','🍓','🐬'];
+const AI_STEPS = ['참가자 행운 패턴 수집 중…','2027년 기운 벡터 계산 중…','심볼 에너지 정규화 중…','최적 매칭 탐색 중…','AI 추첨 엔진 가동!'];
+const AI_CMTS = ['AI 분석: 2027년 재물운 급상승 구간','AI 분석: 올해 최고의 행운 지수 감지','AI 분석: 귀인운이 강하게 들어옵니다','AI 분석: 기다림 끝에 대박 예감','AI 분석: 새로운 도약의 기운 포착','AI 분석: 건강운·금전운 동반 상승','AI 분석: 이번 달 행운 지수 상위 1%','AI 분석: 웃을 일이 많아질 상'];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rid = n => Array.from({length: n}, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
+const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- sample data ---------- */
+const SAMPLE_PEOPLE = `# 이름, 구분(전입/기존/관전)  ← 예시 명단입니다
+김민준, 전입
+이서연, 전입
+박지호, 전입
+최수아, 전입
+정도윤, 전입
+강하은, 전입
+조시우, 전입
+윤지아, 전입
+장서준, 기존
+임채원, 기존
+한예준, 기존
+오다은, 기존
+서건우, 기존
+신유나, 기존
+권태윤, 기존
+황소율, 기존
+안주원, 기존
+송하린, 기존
+본부장님, 관전
+김팀장님, 관전
+이팀장님, 관전
+박셀장님, 관전`;
+const SAMPLE_GIFTS = `# 이모지, 상품명, 등급(좋음/보통), 받을사람(비우면 같은 그룹에서 랜덤)  ← 예시
+🎧, 무선 이어폰, 좋음, 김민준
+⌚, 스마트워치, 좋음, 이서연
+🔊, 블루투스 스피커, 좋음,
+💆, 마사지건, 좋음,
+🍱, 호텔 뷔페 식사권, 좋음,
+🎮, 게임 컨트롤러, 좋음,
+👟, 운동화 상품권, 좋음,
+🛍️, 백화점 상품권 10만원, 좋음,
+☕, 커피 쿠폰, 보통,
+🥤, 텀블러, 보통,
+🍫, 수제 초콜릿, 보통,
+🧦, 양말 세트, 보통,
+🕯️, 향초, 보통,
+🖊️, 고급 볼펜, 보통,
+🍪, 쿠키 박스, 보통,
+🧴, 핸드크림, 보통,
+📔, 다이어리, 보통,
+🌱, 미니 화분, 보통,`;
+
+function parsePeople(txt) {
+  const out = [], seen = new Set();
+  for (const line of txt.split('\n')) {
+    const l = line.trim(); if (!l || l.startsWith('#')) continue;
+    const [n, g = ''] = l.split(',').map(s => s.trim());
+    if (!n || seen.has(n)) continue; seen.add(n);
+    out.push({ n, g: /전입|new/i.test(g) ? 'new' : /관전|obs|제외/i.test(g) ? 'obs' : 'old' });
+  }
+  return out;
+}
+function parseGifts(txt) {
+  const out = [];
+  for (const line of txt.split('\n')) {
+    const l = line.trim(); if (!l || l.startsWith('#')) continue;
+    const p = l.split(',').map(s => s.trim());
+    if (p.length < 2) continue;
+    out.push({ id: 'g' + out.length, e: p[0] || '🎁', n: p[1] || '선물', t: /좋|good|상/i.test(p[2] || '') ? 'good' : 'normal', a: p[3] || '' });
+  }
+  return out;
+}
+
+/* ---------- connection ---------- */
+let client = null, connected = false;
+function connect(url, room, onMsg, onConn) {
+  if (client) try { client.end(true); } catch {}
+  client = mqtt.connect(url, { clientId: 'ld_' + rid(10), reconnectPeriod: 2000, connectTimeout: 7000, keepalive: 30, clean: true });
+  client.on('connect', () => { connected = true; setConn(); onConn && onConn(); });
+  client.on('close', () => { connected = false; setConn(); });
+  client.on('offline', () => { connected = false; setConn(); });
+  client.on('message', (t, b) => { let m; try { m = JSON.parse(b.toString()); } catch { return; } onMsg(t, m); });
+}
+function setConn() { $('#conn').classList.toggle('on', connected); }
+const T = (room, k) => `${NS}/${room}/${k}`;
+
+/* ---------- confetti ---------- */
+const fx = $('#fx'), ctx = fx.getContext('2d'); let parts = [], fxOn = false;
+function confetti() {
+  if (reduce) return;
+  fx.width = innerWidth * devicePixelRatio; fx.height = innerHeight * devicePixelRatio;
+  const cols = ['#ffe45c', '#fff', '#7ec8ff', '#5ce1ff', '#b9c8ff'];
+  for (let i = 0; i < 160; i++) parts.push({ x: fx.width / 2, y: fx.height * .45, vx: (Math.random() - .5) * 26 * devicePixelRatio, vy: (-Math.random() * 22 - 6) * devicePixelRatio, s: (4 + Math.random() * 6) * devicePixelRatio, c: pick(cols), r: Math.random() * 6, l: 140 + Math.random() * 60 });
+  if (!fxOn) { fxOn = true; requestAnimationFrame(tick); }
+}
+function tick() {
+  ctx.clearRect(0, 0, fx.width, fx.height);
+  parts = parts.filter(p => p.l-- > 0);
+  for (const p of parts) { p.vy += .6 * devicePixelRatio; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += .2; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore(); }
+  if (parts.length) requestAnimationFrame(tick); else { fxOn = false; ctx.clearRect(0, 0, fx.width, fx.height); }
+}
+
+/* ---------- stage (shared by host & guests) ---------- */
+let shownSeq = null, animating = false;
+function stageHTML(S, me) {
+  const total = S.gifts.length, done = Object.keys(S.results).length;
+  if (!S.cur) return `<div class="stage"><div class="label">AI LUCKY DRAW</div><div class="gift"><span class="em">🎁</span>${done === 0 ? '곧 추첨이 시작됩니다' : '다음 상품을 기다리는 중'}</div><div class="ai">${total ? `상품 ${total}개 · 진행 ${done}/${total}` : ''}</div></div>`;
+  const g = S.gifts.find(x => x.id === S.cur.gid) || { e: '🎁', n: '' };
+  const w = S.cur.w, sym = S.syms[w] || '🎁';
+  const allDone = done === total && total > 0;
+  return `<div class="stage" id="stage"><div class="label">이번 상품</div><div class="gift"><span class="em">${esc(g.e)}</span>${esc(g.n)}</div>
+    <div id="stageBody"><div class="win"><span class="em">${esc(sym)}</span>${esc(w)} 님 당첨!</div><div class="aicmt">${esc(S.cur.ai)}</div>${me && me === w ? '<div class="mine">🎉 축하합니다! 내 선물이에요</div>' : ''}</div>
+    ${allDone ? '<div class="ai" style="margin-top:14px">🎊 모든 추첨이 끝났습니다! 🎊</div>' : ''}</div>`;
+}
+function animate(S, me, done) {
+  const body = $('#stageBody'); if (!body) { done(); return; }
+  const cur = S.cur, w = cur.w, cands = cur.cands.map(n => S.syms[n] || '🎁');
+  if (reduce) { done(); return; }
+  animating = true;
+  let i = 0;
+  body.innerHTML = `<div class="ai" id="aiTxt">${AI_STEPS[0]}</div><div class="bar"><i id="aiBar"></i></div>`;
+  const bar = $('#aiBar'); bar.style.transition = 'width 1.8s linear'; requestAnimationFrame(() => requestAnimationFrame(() => bar.style.width = '100%'));
+  const iv = setInterval(() => { i++; const el = $('#aiTxt'); if (el && AI_STEPS[i]) el.textContent = AI_STEPS[i]; }, 380);
+  setTimeout(() => {
+    clearInterval(iv);
+    const seq = [];
+    const base = cands.length ? cands : ['🎁'];
+    for (let k = 0; k < Math.max(4, Math.ceil(36 / base.length)); k++) seq.push(...shuffle(base));
+    const fin = seq.length; seq.push(S.syms[w] || '🎁', ...shuffle(base).slice(0, 2));
+    if (seq.length < fin + 2) seq.push('🎁', '🎁');
+    body.innerHTML = `<div class="reel"><div class="strip" id="strip">${seq.map(s => `<div>${esc(s)}</div>`).join('')}</div></div><div class="ai" style="margin-top:10px">누구의 심볼일까요?</div>`;
+    const strip = $('#strip');
+    strip.style.transform = 'translateY(0)';
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      strip.style.transition = 'transform 4.6s cubic-bezier(.12,.75,.12,1)';
+      strip.style.transform = `translateY(${-(fin - 1) * 80}px)`;
+    }));
+    setTimeout(() => { animating = false; done(); confetti(); if (me === w && navigator.vibrate) try { navigator.vibrate([200, 80, 200]); } catch {} }, 4900);
+  }, 1900);
+}
+function boardHTML(S, me, hideGid) {
+  return `<div class="panel"><h2>상품 현황</h2><div class="board">${S.gifts.map(g => {
+    const w = g.id === hideGid ? null : S.results[g.id];
+    return `<div class="row ${w ? 'done' : ''} ${w && w === me ? 'me' : ''}"><span class="e">${esc(g.e)}</span><span class="n">${esc(g.n)}</span><span class="w">${w ? esc((S.syms[w] || '') + ' ' + w) : '대기'}</span></div>`;
+  }).join('')}</div></div>`;
+}
+
+/* ============================================================
+   GUEST
+   ============================================================ */
+function guest() {
+  const room = Q.get('r'); const b = Q.get('b');
+  const url = b && /^wss?:\/\//.test(b) ? b : BROKERS[+b || 0];
+  if (!room) { $('#app').innerHTML = `<div class="panel"><h2>링크를 확인해 주세요</h2><p class="muted">진행자가 보내준 참가 링크로 들어와 주세요.</p></div>`; return; }
+  const cid = ls.get('ld_cid_' + room, null) || rid(12); ls.set('ld_cid_' + room, cid);
+  let S = null, pend = ls.get('ld_pend_' + room, null), lastSend = 0, watching = ls.get('ld_watch_' + room, false);
+  const myName = () => S && Object.keys(S.claims).find(n => S.claims[n] === cid);
+  const send = (m) => { if (client && connected) client.publish(T(room, 'join'), JSON.stringify({ ...m, cid }), { qos: 1 }); };
+
+  function render() {
+    if (!S) { $('#app').innerHTML = `<div class="panel"><h2>진행자 연결 대기 중…</h2><p class="muted">진행자가 방을 열면 자동으로 시작됩니다.</p></div>`; return; }
+    if (animating) return;
+    const me = myName();
+    if (me && pend && pend.n === me && (!pend.s || S.syms[me] === pend.s)) { pend = null; ls.set('ld_pend_' + room, null); }
+    if (!me && !watching) return renderJoin();
+    if (me && !S.syms[me] && !(pend && pend.s)) return renderSym(me);
+    const won = me && Object.values(S.results).includes(me);
+    const top = me ? `<div class="panel"><div class="flex"><div><div class="muted">나의 행운 심볼</div><div style="font-size:30px;line-height:1.2">${esc(S.syms[me] || '⏳')} <b style="font-size:18px">${esc(me)}</b></div></div>${won ? '' : '<button class="ghost small" id="leave" style="flex:none;color:var(--red)">다시 선택</button>'}</div></div>` : `<div class="panel flex"><div class="muted">구경 모드로 보는 중</div><button class="ghost small" id="unwatch" style="flex:none;color:var(--red)">참가하기</button></div>`;
+    $('#app').innerHTML = top + stageHTML(S, me) + boardHTML(S, me);
+    $('#leave') && ($('#leave').onclick = () => { send({ n: me, leave: true }); pend = null; ls.set('ld_pend_' + room, null); });
+    $('#unwatch') && ($('#unwatch').onclick = () => { watching = false; ls.set('ld_watch_' + room, false); render(); });
+  }
+  function renderJoin() {
+    const sending = pend && !pend.s;
+    $('#app').innerHTML = `<div class="panel"><h2>1. 본인 이름을 선택하세요</h2><p class="muted">이미 선택된 이름은 잠깁니다. 잘못 눌렀다면 다음 화면에서 '다시 선택'을 누르세요.</p>
+      <div class="grid">${S.names.map(n => { const taken = S.claims[n] && S.claims[n] !== cid; return `<button class="pick ${sending && pend.n === n ? 'me' : ''}" data-n="${esc(n)}" ${taken ? 'disabled' : ''}>${esc(n)}</button>`; }).join('')}</div>
+      ${sending ? '<p class="muted">등록 중…</p>' : ''}<p style="margin-top:14px"><button class="ghost small" id="watch" style="color:var(--red);width:100%">이름 없이 구경만 하기</button></p></div>` + stageHTML(S, null);
+    document.querySelectorAll('.pick').forEach(el => el.onclick = () => { pend = { n: el.dataset.n }; ls.set('ld_pend_' + room, pend); send({ n: pend.n }); lastSend = Date.now(); render(); });
+    $('#watch').onclick = () => { watching = true; ls.set('ld_watch_' + room, true); render(); };
+  }
+  function renderSym(me) {
+    const used = new Set(Object.values(S.syms));
+    $('#app').innerHTML = `<div class="panel"><h2>2. 행운 심볼을 고르세요</h2><p class="muted"><b>${esc(me)}</b> 님, 오늘 룰렛에서 나를 대신할 심볼이에요. 한 번 고르면 바꿀 수 없어요!</p>
+      <div class="sym">${SYMS.map(s => `<button data-s="${s}" ${used.has(s) ? 'disabled' : ''}>${s}</button>`).join('')}</div></div>`;
+    document.querySelectorAll('.sym button').forEach(el => el.onclick = () => { pend = { n: me, s: el.dataset.s }; ls.set('ld_pend_' + room, pend); send({ n: me, s: pend.s }); lastSend = Date.now(); render(); });
+  }
+
+  function onState(m) {
+    const first = !S; S = m;
+    // retry pending request if host missed it
+    const me = myName();
+    if (pend && Date.now() - lastSend > 2500) {
+      if (!pend.s && !me && !S.claims[pend.n]) { send({ n: pend.n }); lastSend = Date.now(); }
+      else if (pend.s && me === pend.n && !S.syms[me] && !Object.values(S.syms).includes(pend.s)) { send(pend); lastSend = Date.now(); }
+    }
+    if (pend && !pend.s && S.claims[pend.n] && S.claims[pend.n] !== cid) { pend = null; ls.set('ld_pend_' + room, null); }
+    if (pend && pend.s && Object.entries(S.syms).some(([n, s]) => s === pend.s && n !== pend.n)) { pend = null; ls.set('ld_pend_' + room, null); }
+    const seq = S.cur ? S.cur.seq : null;
+    if (first) shownSeq = seq;
+    if (seq !== null && seq !== shownSeq && !animating) {
+      shownSeq = seq;
+      if (S.cur.na) { render(); return; }
+      const mine = myName();
+      if (mine || watching) {
+        $('#app').innerHTML = stageHTML(S, mine) + boardHTML(S, mine, S.cur.gid);
+        animate(S, mine, () => render());
+        return;
+      }
+    }
+    if (!animating) render();
+  }
+  render();
+  connect(url, room, (t, m) => { if (t === T(room, 'state')) onState(m); }, () => client.subscribe(T(room, 'state'), { qos: 1 }));
+  setInterval(() => { if (S && pend) onState(S); }, 3000);
+}
+
+/* ============================================================
+   HOST
+   ============================================================ */
+function host() {
+  let H = ls.get('ld_host', null);
+  if (!H) H = { priv: true, room: rid(8), b: 0, mode: 'test', ptxt: SAMPLE_PEOPLE, gtxt: SAMPLE_GIFTS, claims: {}, syms: {}, results: {}, seq: 0, cur: null, order: [] };
+  if (Q.get('b') && /^wss?:\/\//.test(Q.get('b'))) H.burl = Q.get('b');
+  if (H.priv === undefined) H.priv = true;
+  let tab = 'run', peek = false;
+  const nums = () => { const G = gifts(); if (!H.nums || Object.keys(H.nums).length !== G.length || G.some(g => !H.nums[g.id])) { const ns = shuffle(G.map((_, i) => i + 1)); H.nums = {}; G.forEach((g, i) => H.nums[g.id] = ns[i]); } return H.nums; };
+  const pubGifts = () => { const N = nums(), G = gifts(); return H.priv ? G.map(g => ({ id: g.id, e: '🎁', n: N[g.id] + '번 선물' })).sort((a, b) => N[a.id] - N[b.id]) : G.map(({ id, e, n }) => ({ id, e, n })); };
+  const save = () => ls.set('ld_host', H);
+  const people = () => parsePeople(H.ptxt), gifts = () => parseGifts(H.gtxt);
+  const recips = () => people().filter(p => p.g !== 'obs');
+  const grpOf = n => (people().find(p => p.n === n) || {}).g;
+  const link = () => { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('r', H.room); u.searchParams.set('b', H.burl || String(H.b)); return u.toString(); };
+
+  function pubState() {
+    const ppl = people();
+    const S = { v: 1, names: ppl.map(p => p.n).sort((a, b) => a.localeCompare(b, 'ko')), claims: H.claims, syms: H.syms, gifts: pubGifts(), results: H.results, cur: H.cur };
+    save();
+    if (client && connected) client.publish(T(H.room, 'state'), JSON.stringify(S), { qos: 1, retain: true });
+    return S;
+  }
+  function onJoin(m) {
+    const names = new Set(people().map(p => p.n));
+    if (!m || !m.cid || !names.has(m.n)) return;
+    const owner = H.claims[m.n];
+    if (m.leave) { if (owner === m.cid && !Object.values(H.results).includes(m.n)) { delete H.claims[m.n]; delete H.syms[m.n]; } }
+    else if (!owner || owner === m.cid) {
+      for (const [n, c] of Object.entries(H.claims)) if (c === m.cid && n !== m.n) { delete H.claims[n]; delete H.syms[n]; }
+      H.claims[m.n] = m.cid;
+      if (m.s && SYMS.includes(m.s) && !H.syms[m.n] && !Object.values(H.syms).includes(m.s)) H.syms[m.n] = m.s;
+    }
+    pubState(); if (!animating) render();
+  }
+  function ensureSyms(pool) {
+    const used = new Set(Object.values(H.syms));
+    for (const n of pool) if (!H.syms[n]) { const free = SYMS.filter(s => !used.has(s)); const s = free.length ? pick(free) : '🎁'; H.syms[n] = s; used.add(s); }
+  }
+  function draw(gid) {
+    if (animating) return;
+    const G = gifts(), g = G.find(x => x.id === gid); if (!g || H.results[gid]) return;
+    const won = new Set(Object.values(H.results));
+    const pool = recips().map(p => p.n).filter(n => !won.has(n));
+    if (!pool.length) { toast('남은 참가자가 없습니다'); return; }
+    let w;
+    if (H.mode === 'real') {
+      const reserved = new Set(G.filter(x => x.id !== gid && !H.results[x.id] && x.a && pool.includes(x.a)).map(x => x.a));
+      if (g.a && pool.includes(g.a)) w = g.a;
+      else {
+        const grp = g.t === 'good' ? 'new' : 'old';
+        let c = pool.filter(n => grpOf(n) === grp && !reserved.has(n));
+        if (!c.length) c = pool.filter(n => !reserved.has(n));
+        if (!c.length) c = pool;
+        w = pick(c);
+      }
+    } else w = pick(pool);
+    ensureSyms(pool);
+    H.results[gid] = w; H.order.push(gid);
+    H.cur = { seq: ++H.seq, gid, w, cands: shuffle(pool), ai: pick(AI_CMTS) };
+    const S = pubState();
+    shownSeq = H.cur.seq;
+    tab = 'run';
+    $('#app').innerHTML = stageHTML(S, null) + `<div class="panel muted" style="text-align:center">추첨 진행 중…</div>`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    animate(S, null, () => render());
+  }
+  function undo() {
+    const gid = H.order.pop(); if (!gid) return;
+    delete H.results[gid];
+    const last = H.order[H.order.length - 1];
+    H.cur = last ? { ...H.cur, seq: ++H.seq, gid: last, w: H.results[last], cands: [], na: 1 } : null;
+    if (H.cur) shownSeq = H.cur.seq;
+    pubState(); render();
+  }
+  function toast(t) { $('#modal').innerHTML = `<div class="modal" id="mbg"><div class="panel"><p>${esc(t)}</p><button class="primary" id="mok">확인</button></div></div>`; $('#mok').onclick = () => $('#modal').innerHTML = ''; }
+  function confirmBox(t, fn) { $('#modal').innerHTML = `<div class="modal"><div class="panel"><p>${esc(t)}</p><div class="flex"><button class="ghost" id="mno" style="color:var(--ink)">취소</button><button class="primary" id="myes">확인</button></div></div></div>`; $('#mno').onclick = () => $('#modal').innerHTML = ''; $('#myes').onclick = () => { $('#modal').innerHTML = ''; fn(); }; }
+  function showQR() {
+    $('#modal').innerHTML = `<div class="modal" id="mbg"><div class="panel"><h2>참가 QR 코드</h2><p class="muted">카메라로 찍으면 바로 입장합니다</p><div id="qr"></div><p style="word-break:break-all;font-size:12px" class="muted">${esc(link())}</p><button class="primary" id="mok">닫기</button></div></div>`;
+    try { new QRCode($('#qr'), { text: link(), width: 480, height: 480, correctLevel: QRCode.CorrectLevel.M }); } catch { $('#qr').textContent = 'QR을 만들 수 없습니다. 링크를 복사해 주세요.'; }
+    $('#mok').onclick = () => $('#modal').innerHTML = '';
+  }
+  function checks() {
+    const P = people(), G = gifts(), R = recips(), out = [];
+    const names = new Set(P.map(p => p.n));
+    const nNew = R.filter(p => p.g === 'new').length, nOld = R.filter(p => p.g === 'old').length;
+    const gGood = G.filter(g => g.t === 'good').length, gNorm = G.length - gGood;
+    out.push(`받는 사람 ${R.length}명 (전입 ${nNew} · 기존 ${nOld}) · 관전 ${P.length - R.length}명 · 상품 ${G.length}개 (좋음 ${gGood} · 보통 ${gNorm})`);
+    const warns = [];
+    if (G.length !== R.length) warns.push(`상품 수(${G.length})와 받는 사람 수(${R.length})가 다릅니다.`);
+    if (gGood !== nNew) warns.push(`좋은 상품(${gGood})과 전입자(${nNew}) 수가 다릅니다.`);
+    const seen = {};
+    for (const g of G) if (g.a) {
+      if (!names.has(g.a)) warns.push(`'${g.n}'의 받을사람 '${g.a}'이(가) 명단에 없습니다.`);
+      else if (grpOf(g.a) === 'obs') warns.push(`'${g.a}'은(는) 관전자라 '${g.n}'을 받을 수 없습니다.`);
+      else if ((g.t === 'good') !== (grpOf(g.a) === 'new')) warns.push(`'${g.n}'(${g.t === 'good' ? '좋음' : '보통'}) → '${g.a}'(${grpOf(g.a) === 'new' ? '전입' : '기존'}) 그룹이 다릅니다. (의도한 거라면 무시)`);
+      if (seen[g.a]) warns.push(`'${g.a}'에게 상품이 2개 이상 지정되어 있습니다.`); seen[g.a] = 1;
+    }
+    return { info: out[0], warns };
+  }
+
+  function render() {
+    if (animating) return;
+    const S = pubState();
+    const tabs = `<div class="tabs"><button data-t="run" class="${tab === 'run' ? 'on' : ''}">진행</button><button data-t="ppl" class="${tab === 'ppl' ? 'on' : ''}">참가자</button><button data-t="set" class="${tab === 'set' ? 'on' : ''}">설정</button></div>`;
+    let body = '';
+    const R = recips(), P = people();
+    const joined = P.filter(p => H.claims[p.n]).length;
+    if (tab === 'run') {
+      const G = gifts(), done = Object.keys(H.results).length, N = nums();
+      body = `<div class="panel"><div class="flex"><button class="primary" id="qrb">📱 참가 QR</button><button class="ghost" id="cpy" style="color:var(--red)">링크 복사</button></div>
+        <p class="muted" style="margin:10px 0 0">접속 ${joined}/${P.length}명 · 진행 ${done}/${G.length} <span class="mdot" style="background:${H.mode === 'real' ? '#e0314f' : '#35c26b'};margin-left:6px"></span></p></div>`
+        + stageHTML(S, null)
+        + `<div class="panel"><div class="flex" style="margin-bottom:10px"><h2 style="margin:0">상품을 눌러 추첨</h2><button class="ghost small" id="peek" style="flex:none;color:var(--red)">${peek ? '🙈 숨기기' : '👁 몰래보기'}</button></div><div class="board">${G.map(g => {
+          const w = H.results[g.id];
+          const hint = peek && !w ? `<span class="hint">${g.t === 'good' ? '<span class="tag t-good">좋음</span>' : '<span class="tag t-normal">보통</span>'} ${H.mode === 'real' ? (g.a ? '→ ' + esc(g.a) : '→ ' + (g.t === 'good' ? '전입' : '기존') + ' 랜덤') : '→ 완전 랜덤(연습)'}</span>` : '';
+          return `<button class="row ${w ? 'done' : ''}" data-g="${g.id}" ${w ? 'disabled' : ''}><span class="e">${esc(g.e)}</span><span class="n">${H.priv ? `<b style="color:var(--red)">${N[g.id]}번</b> ` : ''}${esc(g.n)}${hint}</span><span class="w">${w ? esc((H.syms[w] || '') + ' ' + w) : '추첨 ▶'}</span></button>`;
+        }).join('')}</div>
+        <div class="flex" style="margin-top:12px"><button class="ghost small" id="undo" style="color:var(--red)" ${H.order.length ? '' : 'disabled'}>↩ 마지막 추첨 취소</button></div></div>`;
+    } else if (tab === 'ppl') {
+      body = `<div class="panel"><h2>참가자 접속 현황</h2><p class="muted">접속 ${joined}/${P.length}명. 이름을 잘못 고른 사람은 [해제]를 눌러주세요. 접속하지 않은 사람도 추첨에는 그대로 포함됩니다.</p>
+        <div class="who">${P.map(p => `<span class="chip ${H.claims[p.n] ? '' : 'off'}">${esc(H.syms[p.n] || '·')} ${esc(p.n)}${p.g === 'obs' ? ' <small>(관전)</small>' : ''}${H.claims[p.n] ? `<button data-rel="${esc(p.n)}">해제</button>` : ''}</span>`).join('')}</div></div>`;
+    } else {
+      const c = checks();
+      body = `<div class="panel"><h2>추첨 모드</h2><div class="seg"><button data-m="test" class="${H.mode === 'test' ? 'on' : ''}">🧪 연습</button><button data-m="real" class="${H.mode === 'real' ? 'on' : ''}">🎯 본게임</button></div>
+        <p class="muted" style="margin:8px 0 0">${H.mode === 'test' ? '연습: 모든 상품이 <b>완전 랜덤</b>으로 추첨됩니다.' : '본게임: 받을사람이 지정된 상품은 그 사람에게, 나머지는 <b>좋음→전입 / 보통→기존</b> 중에서 추첨됩니다.'}</p>
+        <h2 style="margin-top:16px">선물 공개</h2><div class="seg"><button data-pv="1" class="${H.priv ? 'on' : ''}">🎁 비공개</button><button data-pv="0" class="${H.priv ? '' : 'on'}">📢 공개</button></div>
+        <p class="muted" style="margin:8px 0 0">${H.priv ? '비공개: 참가자에게는 <b>"7번 선물"</b>처럼 번호만 보입니다. 진행자 화면의 번호대로 선물에 번호 스티커를 붙여두세요.' : '공개: 참가자에게 이모지와 상품명이 보입니다.'}</p>
+        <div class="flex" style="margin-top:12px"><button class="ghost small" id="reset" style="color:var(--red)">추첨 결과 초기화</button></div></div>
+        <div class="panel"><h2>명단</h2><p class="muted">한 줄에 한 명: <b>이름, 전입/기존/관전</b>. 관전은 입장·구경만 하고 추첨되지 않습니다.</p><textarea id="pt">${esc(H.ptxt)}</textarea></div>
+        <div class="panel"><h2>상품</h2><p class="muted">한 줄에 하나: <b>이모지, 상품명, 좋음/보통, 받을사람</b>(선택). 참가자 화면에는 이모지와 상품명만 보입니다.</p><textarea id="gt">${esc(H.gtxt)}</textarea>
+        <button class="primary" id="apply" style="margin-top:10px">저장하고 적용</button>
+        <div class="ok">${esc(c.info)}</div>${c.warns.map(w => `<div class="warn">⚠️ ${esc(w)}</div>`).join('')}</div>
+        <div class="panel"><h2>방 정보</h2><p class="muted">방 코드 <b>${esc(H.room)}</b> · 서버 ${esc(H.burl || ['A', 'B'][H.b])} <span class="dot ${connected ? 'on' : ''}"></span></p>
+        <div class="flex"><button class="ghost small" id="swb" style="color:var(--red)">서버 바꾸기</button><button class="ghost small" id="newroom" style="color:var(--red)">새 방 만들기</button></div>
+        <p class="muted" style="margin-bottom:0">연결이 계속 안 되면 '서버 바꾸기'를 누르고 참가자에게 새 QR을 다시 보여주세요.</p></div>`;
+    }
+    $('#app').innerHTML = tabs + body;
+    document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
+    document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => draw(b.dataset.g));
+    document.querySelectorAll('[data-rel]').forEach(b => b.onclick = () => { const n = b.dataset.rel; confirmBox(`'${n}' 선택을 해제할까요? (심볼도 초기화됩니다)`, () => { delete H.claims[n]; if (!Object.values(H.results).includes(n)) delete H.syms[n]; render(); }); });
+    document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { H.mode = b.dataset.m; render(); });
+    document.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => { H.priv = b.dataset.pv === '1'; render(); });
+    const on = (id, fn) => { const el = $('#' + id); if (el) el.onclick = fn; };
+    on('qrb', showQR);
+    on('cpy', async () => { try { await navigator.clipboard.writeText(link()); toast('참가 링크를 복사했습니다. 단톡방에 붙여넣으세요.'); } catch { toast(link()); } });
+    on('peek', () => { peek = !peek; render(); });
+    on('undo', () => confirmBox('마지막 추첨을 취소할까요?', undo));
+    on('reset', () => confirmBox('추첨 결과를 모두 지울까요? (접속자와 심볼은 유지됩니다)', () => { H.results = {}; H.order = []; H.cur = null; H.seq++; render(); toast('초기화했습니다.'); }));
+    on('apply', () => {
+      if (Object.keys(H.results).length) { toast('추첨이 진행된 상태에서는 먼저 결과를 초기화해 주세요.'); return; }
+      H.ptxt = $('#pt').value; H.gtxt = $('#gt').value; H.nums = null;
+      const names = new Set(people().map(p => p.n));
+      for (const n of Object.keys(H.claims)) if (!names.has(n)) { delete H.claims[n]; delete H.syms[n]; }
+      render(); toast('적용했습니다.');
+    });
+    on('swb', () => confirmBox('다른 서버로 바꿀까요? 참가자는 새 QR/링크로 다시 들어와야 합니다.', () => { delete H.burl; H.b = (H.b + 1) % BROKERS.length; start(); render(); }));
+    on('newroom', () => confirmBox('새 방을 만들까요? 접속자·결과가 모두 초기화됩니다. (명단·상품은 유지)', () => { H.room = rid(8); H.claims = {}; H.syms = {}; H.results = {}; H.order = []; H.cur = null; start(); render(); }));
+  }
+  function start() {
+    connect(H.burl || BROKERS[H.b], H.room, (t, m) => { if (t === T(H.room, 'join')) onJoin(m); }, () => { client.subscribe(T(H.room, 'join'), { qos: 1 }); pubState(); if (!animating) render(); });
+  }
+  shownSeq = H.cur ? H.cur.seq : null;
+  render(); start();
+}
+
+if (typeof mqtt === 'undefined') $('#app').innerHTML = '<div class="panel"><h2>네트워크를 확인해 주세요</h2><p class="muted">필요한 파일을 불러오지 못했습니다. 새로고침 해 주세요.</p></div>';
+else if (IS_HOST) host(); else guest();
+}
+</script>
+</body>
+</html>
