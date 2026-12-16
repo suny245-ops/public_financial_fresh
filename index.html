@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#05070d">
-<title>LUCKY DRAW</title>
+<title>럭키드로우</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -17,7 +17,7 @@ button:focus-visible,textarea:focus-visible{outline:2px solid var(--glow);outlin
 button[disabled]{cursor:default}
 .wrap{max-width:560px;margin:0 auto;padding:18px 16px 48px}
 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
-.brand{font:700 15px "Space Grotesk",sans-serif;letter-spacing:.18em}
+.brand{font:900 17px "Noto Sans KR",sans-serif;letter-spacing:.04em}
 .brand b{color:var(--glow)}
 .dot{width:8px;height:8px;border-radius:50%;background:#3a4257}
 .dot.on{background:#3ddc84;box-shadow:0 0 10px #3ddc84}
@@ -32,7 +32,7 @@ h2{margin:0 0 10px;font-size:17px;font-weight:700}
 .stage{position:relative;border-radius:24px;padding:26px 18px 28px;margin-bottom:16px;text-align:center;background:linear-gradient(180deg,#0b1222,#070a12);border:1px solid #1b2742;overflow:hidden;min-height:360px;display:flex;flex-direction:column;justify-content:center}
 .stage::before{content:"";position:absolute;inset:-40% -20% auto;height:70%;background:radial-gradient(closest-side,rgba(47,107,255,.35),transparent);opacity:.0;transition:opacity .6s}
 .stage.live::before,.stage.won::before{opacity:1}
-.lbl{font:700 12px "Space Grotesk",sans-serif;letter-spacing:.3em;color:var(--glow);position:relative}
+.lbl{font:700 13px "Noto Sans KR",sans-serif;letter-spacing:.12em;color:var(--glow);position:relative}
 .gift{position:relative;margin:10px 0 18px}
 .gift .ge{display:block;font-size:44px;line-height:1.1}
 .gift .gn{display:block;font-size:24px;font-weight:900;line-height:1.25;margin-top:6px}
@@ -97,7 +97,7 @@ textarea{width:100%;min-height:200px;font:14px/1.55 ui-monospace,Menlo,monospace
 <body>
 <canvas id="fx"></canvas>
 <div class="wrap">
-  <header><div class="brand">LUCKY <b>DRAW</b></div><span class="dot" id="conn" title="연결 상태"></span></header>
+  <header><div class="brand">럭키<b>드로우</b></div><span class="dot" id="conn" title="연결 상태"></span></header>
   <div id="app"><div class="panel muted">불러오는 중…</div></div>
 </div>
 <div id="modal"></div>
@@ -112,6 +112,7 @@ const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084
 const NS = 'ldraw27';
 const INTRO = 1500, SPIN = 5500, TOTAL = INTRO + SPIN, ROW = 72, BSPIN = 3000, STEP = 380;
 const MAXN = 50;
+const maxOf = S => S.maxn || MAXN;
 const pad = k => (k == null ? '--' : String(k).padStart(2, '0'));
 const numOf = (S, n) => S.lucky && S.lucky[n];
 const durOf = c => c.batch ? INTRO + BSPIN + c.batch.length * STEP + 600 : TOTAL;
@@ -227,8 +228,8 @@ function giftLabel(S, gid) { const g = S.gifts.find(x => x.id === gid); return g
 function spinning(S) { return S.cur && !S.cur.na && now() - S.cur.at < durOf(S.cur); }
 function stageHTML(S) {
   const total = S.gifts.length, done = Object.keys(S.results).length;
-  if (!S.cur) return `<section class="stage"><div class="lbl">READY</div><div class="gift"><span class="gn">곧 추첨을 시작합니다</span></div><div class="prog">${total ? `0 / ${total}` : ''}</div></section>`;
-  const g = S.cur.batch ? { e: '🎁', n: `남은 선물 ${S.cur.batch.length}개 일괄 추첨` } : (S.gifts.find(x => x.id === S.cur.gid) || { e: '🎁', n: '' });
+  if (!S.cur) return `<section class="stage"><div class="lbl">준비</div><div class="gift"><span class="gn">곧 추첨을 시작합니다</span></div><div class="prog">${total ? `0 / ${total}` : ''}</div></section>`;
+  const g = S.cur.batch ? { e: S.cur.e || '🎁', n: S.cur.title || `남은 선물 ${S.cur.batch.length}개 일괄 추첨` } : (S.gifts.find(x => x.id === S.cur.gid) || { e: '🎁', n: '' });
   return `<section class="stage" id="stage"><div class="lbl" id="stLbl"></div>
     <div class="gift"><span class="ge">${esc(g.e)}</span><span class="gn">${esc(g.n)}</span></div>
     <div class="reel" id="reel"><div class="strip" id="strip"></div></div>
@@ -247,8 +248,8 @@ function runStage(S, me) {
   const total = S.gifts.length, done = Object.keys(S.results).length;
   const showResult = () => {
     st.classList.remove('live'); st.classList.add('won');
-    lbl.textContent = 'WINNER'; reel.hidden = true; res.hidden = false;
-    res.innerHTML = `<div class="wn pop">${pad(numOf(S, c.w))}번</div>${IS_HOST ? `<div class="wnm">${esc(c.w)}</div>` : ''}${me && me === c.w ? '<div class="mine">내 번호예요! 축하합니다</div>' : ''}`;
+    lbl.textContent = '당첨 번호'; reel.hidden = true; res.hidden = false;
+    res.innerHTML = `<div class="wn pop">${pad(numOf(S, c.w))}번</div>${me && me === c.w ? '<div class="mine">내 번호예요! 축하합니다</div>' : ''}`;
     prog.textContent = done === total ? `${done} / ${total} · 모든 추첨 완료` : `${done} / ${total}`;
   };
   if (c.batch) return runBatch(S, me, st, strip, reel, res, lbl, prog, fin);
@@ -262,23 +263,23 @@ function runStage(S, me) {
       onFinish ? onFinish() : showResult();
       return;
     }
-    if (e < INTRO) { lbl.textContent = 'NEXT GIFT'; strip.style.transform = `translateY(${ROW}px)`; reel.style.opacity = .35 + .65 * Math.max(0, e) / INTRO; }
-    else { lbl.textContent = 'DRAWING'; reel.style.opacity = 1; const pos = fin * ease((e - INTRO) / SPIN); strip.style.transform = `translateY(${-(pos - 1) * ROW}px)`; }
+    if (e < INTRO) { lbl.textContent = '이번 선물'; strip.style.transform = `translateY(${ROW}px)`; reel.style.opacity = .35 + .65 * Math.max(0, e) / INTRO; }
+    else { lbl.textContent = '추첨 중'; reel.style.opacity = 1; const pos = fin * ease((e - INTRO) / SPIN); strip.style.transform = `translateY(${-(pos - 1) * ROW}px)`; }
     stageRaf = requestAnimationFrame(frame);
   };
   stageRaf = requestAnimationFrame(frame);
 }
 function runBatch(S, me, st, strip, reel, res, lbl, prog, fin) {
   const c = S.cur, B = c.batch, D = durOf(c), total = S.gifts.length;
-  const item = (x, i) => { const mine = me && me === x.w; return `<div class="row ${mine ? 'me' : ''} pop"><span class="e">${esc((S.gifts.find(g => g.id === x.gid) || {}).e || '🎁')}</span><span class="n">${esc((S.gifts.find(g => g.id === x.gid) || {}).n || '')}</span><span class="w"><b class="bn">${pad(numOf(S, x.w))}</b>${IS_HOST ? ' ' + esc(x.w) : mine ? ' 내 번호!' : ''}</span></div>`; };
+  const item = (x, i) => { const mine = me && me === x.w; return `<div class="row ${mine ? 'me' : ''} pop"><span class="e">${esc((S.gifts.find(g => g.id === x.gid) || {}).e || '🎁')}</span><span class="n">${esc((S.gifts.find(g => g.id === x.gid) || {}).n || '')}</span><span class="w"><b class="bn">${pad(numOf(S, x.w))}</b>${mine ? ' 내 번호!' : ''}</span></div>`; };
   res.innerHTML = '<div class="list" id="blist" style="text-align:left;margin-top:4px"></div>';
   const bl = res.querySelector('#blist'); let shown = 0;
   const frame = () => {
     const e = c.na ? D : now() - c.at;
-    if (e < INTRO) { st.classList.add('live'); lbl.textContent = 'ALL GIFTS'; strip.style.transform = `translateY(${ROW}px)`; reel.style.opacity = .35 + .65 * Math.max(0, e) / INTRO; }
-    else if (e < INTRO + BSPIN) { st.classList.add('live'); lbl.textContent = 'DRAWING'; reel.style.opacity = 1; const pos = fin * ease((e - INTRO) / BSPIN); strip.style.transform = `translateY(${-(pos - 1) * ROW}px)`; }
+    if (e < INTRO) { st.classList.add('live'); lbl.textContent = '이번 선물'; strip.style.transform = `translateY(${ROW}px)`; reel.style.opacity = .35 + .65 * Math.max(0, e) / INTRO; }
+    else if (e < INTRO + BSPIN) { st.classList.add('live'); lbl.textContent = '추첨 중'; reel.style.opacity = 1; const pos = fin * ease((e - INTRO) / BSPIN); strip.style.transform = `translateY(${-(pos - 1) * ROW}px)`; }
     else {
-      reel.hidden = true; res.hidden = false; lbl.textContent = 'RESULTS'; st.classList.remove('live'); st.classList.add('won');
+      reel.hidden = true; res.hidden = false; lbl.textContent = '당첨 번호'; st.classList.remove('live'); st.classList.add('won');
       const n = Math.min(B.length, Math.floor((e - INTRO - BSPIN) / STEP) + 1);
       if (n > shown) { bl.insertAdjacentHTML('beforeend', B.slice(shown, n).map(item).join('')); shown = n; }
       prog.textContent = `${total - B.length + shown} / ${total}`;
@@ -318,13 +319,14 @@ function guest() {
     const me = myName();
     if (me && pend && pend.n === me && (!pend.k || numOf(S, me) != null)) { pend = null; ls.set('ld_pend_' + room, null); }
     if (!me && !watching) { lastKey = ''; return renderJoin(); }
-    if (me && numOf(S, me) == null) { lastKey = ''; return renderNum(me); }
+    const isObs = me && ((S.obs || []).includes(me) || (S.abs || []).includes(me));
+    if (me && numOf(S, me) == null && !isObs) { lastKey = ''; return renderNum(me); }
     if (px) { lastKey = ''; return renderProxy(); }
     const key = JSON.stringify([me, S.cur && S.cur.seq, S.results, S.gifts, spinning(S), pxMsg]);
     if (!force && key === lastKey) return; lastKey = key;
     const won = me && Object.values(S.results).includes(me) && !spinning(S);
     const top = me
-      ? `<div class="panel flex"><div><div class="muted">내 행운 번호</div><div style="font-size:20px;font-weight:900"><b class="bn" style="font-size:18px">${pad(numOf(S, me))}</b> ${esc(me)}</div></div>${won ? '' : '<button class="ghost small" id="leave" style="flex:none">이름 다시 선택</button>'}</div>`
+      ? `<div class="panel flex"><div><div class="muted">${isObs ? '참관' : '내 행운 번호'}</div><div style="font-size:20px;font-weight:900">${isObs ? '' : `<b class="bn" style="font-size:18px">${pad(numOf(S, me))}</b> `}${esc(me)}</div></div>${won ? '' : '<button class="ghost small" id="leave" style="flex:none">이름 다시 선택</button>'}</div>`
       : `<div class="panel flex"><div class="muted">구경 모드</div><button class="ghost small" id="unwatch" style="flex:none">참가하기</button></div>`;
     const canPx = (S.names || []).some(n => !S.claims[n] && numOf(S, n) == null && !(S.obs || []).includes(n) && !(S.abs || []).includes(n));
     const pxBox = canPx ? `<div class="panel"><div class="flex"><div class="muted">폰을 안 켠 옆사람이 있나요?</div><button class="ghost small" id="pxb" style="flex:none">옆사람 대신 등록</button></div>${pxMsg ? `<p class="muted" style="margin:8px 0 0">${esc(pxMsg)}</p>` : ''}</div>` : (pxMsg ? `<div class="panel muted">${esc(pxMsg)}</div>` : '');
@@ -353,7 +355,7 @@ function guest() {
     } else {
       const used = new Set(Object.values(S.lucky || {}));
       $('#app').innerHTML = `<div class="panel"><h2>${esc(px.n)} 님의 행운 번호</h2><p class="muted">본인에게 물어보고 골라주세요. 한 번 고르면 바꿀 수 없어요.</p>
-        <div class="ngrid">${Array.from({ length: MAXN }, (_, i) => i + 1).map(k => `<button data-pk="${k}" ${used.has(k) || px.step === 'wait' ? 'disabled' : ''} ${px.k === k ? 'style="background:var(--blue);border-color:var(--blue);opacity:1"' : ''}>${pad(k)}</button>`).join('')}</div>${px.step === 'wait' ? '<p class="muted">등록 중…</p>' : back}</div>`;
+        <div class="ngrid">${Array.from({ length: maxOf(S) }, (_, i) => i + 1).map(k => `<button data-pk="${k}" ${used.has(k) || px.step === 'wait' ? 'disabled' : ''} ${px.k === k ? 'style="background:var(--blue);border-color:var(--blue);opacity:1"' : ''}>${pad(k)}</button>`).join('')}</div>${px.step === 'wait' ? '<p class="muted">등록 중…</p>' : back}</div>`;
       document.querySelectorAll('[data-pk]').forEach(el => el.onclick = () => { px = { step: 'wait', n: px.n, k: +el.dataset.pk }; send({ n: px.n, k: px.k, px: 1 }); lastSend = Date.now(); render(true); });
     }
     $('#pxx') && ($('#pxx').onclick = () => { px = null; render(true); });
@@ -362,7 +364,7 @@ function guest() {
     cancelAnimationFrame(stageRaf);
     const used = new Set(Object.values(S.lucky || {}));
     $('#app').innerHTML = `<div class="panel"><h2>행운 번호를 고르세요</h2><p class="muted"><b>${esc(me)}</b> 님, 추첨은 번호로 발표됩니다. 한 번 고르면 바꿀 수 없어요.</p>
-      <div class="ngrid">${Array.from({ length: MAXN }, (_, i) => i + 1).map(k => `<button data-k="${k}" ${used.has(k) ? 'disabled' : ''} ${pend && pend.k === k ? 'style="background:var(--blue);border-color:var(--blue)"' : ''}>${pad(k)}</button>`).join('')}</div>${pend && pend.k ? '<p class="muted">등록 중…</p>' : ''}</div>`;
+      <div class="ngrid">${Array.from({ length: maxOf(S) }, (_, i) => i + 1).map(k => `<button data-k="${k}" ${used.has(k) ? 'disabled' : ''} ${pend && pend.k === k ? 'style="background:var(--blue);border-color:var(--blue)"' : ''}>${pad(k)}</button>`).join('')}</div>${pend && pend.k ? '<p class="muted">등록 중…</p>' : ''}</div>`;
     document.querySelectorAll('[data-k]').forEach(el => el.onclick = () => { pend = { n: me, k: +el.dataset.k }; ls.set('ld_pend_' + room, pend); send(pend); lastSend = Date.now(); render(true); });
   }
   function onState(m) {
@@ -398,12 +400,13 @@ function host() {
   const save = () => ls.set('ld_host', H);
   const people = () => parsePeople(H.ptxt), gifts = () => parseGifts(H.gtxt);
   const recips = () => people().filter(p => p.g === 'new' || p.g === 'old');
+  const maxNum = () => Math.max(gifts().length, recips().length);
   const grpOf = n => (people().find(p => p.n === n) || {}).g;
   const nums = () => { const G = gifts(); if (!H.nums || Object.keys(H.nums).length !== G.length || G.some(g => !H.nums[g.id])) { const ns = shuffle(G.map((_, i) => i + 1)); H.nums = {}; G.forEach((g, i) => H.nums[g.id] = ns[i]); } return H.nums; };
   const pubGifts = () => { const N = nums(), G = gifts(); return H.priv ? G.map(g => ({ id: g.id, e: '🎁', n: N[g.id] + '번 선물' })).sort((a, b) => N[a.id] - N[b.id]) : G.map(({ id, e, n }) => ({ id, e, n })); };
   const link = () => { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('r', H.room); u.searchParams.set('b', H.burl || String(H.b)); return u.toString(); };
   const draftDirty = () => (H.dp != null && H.dp !== H.ptxt) || (H.dg != null && H.dg !== H.gtxt);
-  const state = () => ({ v: 2, now: Date.now(), names: people().map(p => p.n).sort((a, b) => a.localeCompare(b, 'ko')), claims: H.claims, obs: people().filter(p => p.g === 'obs').map(p => p.n), abs: people().filter(p => p.g === 'abs').map(p => p.n), lucky: H.lucky, gifts: pubGifts(), results: H.results, cur: H.cur });
+  const state = () => ({ v: 2, now: Date.now(), names: people().map(p => p.n).sort((a, b) => a.localeCompare(b, 'ko')), maxn: maxNum(), claims: H.claims, obs: people().filter(p => p.g === 'obs').map(p => p.n), abs: people().filter(p => p.g === 'abs').map(p => p.n), lucky: H.lucky, gifts: pubGifts(), results: H.results, cur: H.cur });
   function pub() { save(); const S = state(); if (client && connected) client.publish(T(H.room, 'state'), JSON.stringify(S), { qos: 1, retain: true }); return S; }
 
   function onJoin(m) {
@@ -412,7 +415,7 @@ function host() {
     const owner = H.claims[m.n];
     if (m.px) {
       const k = +m.k, g = grpOf(m.n);
-      if (!owner && H.lucky[m.n] == null && (g === 'new' || g === 'old') && k >= 1 && k <= MAXN && !Object.values(H.lucky).includes(k)) { H.claims[m.n] = 'p:' + m.cid; H.lucky[m.n] = k; }
+      if (!owner && H.lucky[m.n] == null && (g === 'new' || g === 'old') && k >= 1 && k <= maxNum() && !Object.values(H.lucky).includes(k)) { H.claims[m.n] = 'p:' + m.cid; H.lucky[m.n] = k; }
       pub(); if (tab === 'ppl' || (tab === 'run' && !spinning(state()))) render();
       return;
     }
@@ -422,13 +425,13 @@ function host() {
       for (const [n, c] of Object.entries(H.claims)) if (c === m.cid && n !== m.n && !playing(n)) { delete H.claims[n]; delete H.lucky[n]; }
       H.claims[m.n] = m.cid;
       const k = +m.k;
-      if (k >= 1 && k <= MAXN && H.lucky[m.n] == null && !Object.values(H.lucky).includes(k)) H.lucky[m.n] = k;
+      if (k >= 1 && k <= maxNum() && (grpOf(m.n) === 'new' || grpOf(m.n) === 'old') && H.lucky[m.n] == null && !Object.values(H.lucky).includes(k)) H.lucky[m.n] = k;
     }
     pub(); if (tab === 'ppl' || (tab === 'run' && !spinning(state()))) render();
   }
   function giveNum(n) {
     const used = new Set(Object.values(H.lucky));
-    const free = shuffle(Array.from({ length: MAXN }, (_, i) => i + 1).filter(k => !used.has(k)));
+    const free = shuffle(Array.from({ length: maxNum() }, (_, i) => i + 1).filter(k => !used.has(k)));
     if (free.length) H.lucky[n] = free[0];
   }
   function winnerFor(g, G, pool) {
@@ -440,6 +443,25 @@ function host() {
     if (!c.length) c = pool.filter(n => !reserved.has(n));
     if (!c.length) c = pool;
     return pick(c);
+  }
+  const baseName = g => g.n.replace(/\s*\d+$/, '');
+  const grpKey = g => g.e + '|' + baseName(g);
+  function drawGroup(key) {
+    if (spinning(state())) return;
+    const G = gifts(), items = G.filter(g => grpKey(g) === key && !H.results[g.id]);
+    if (!items.length) return;
+    if (items.length === 1) return draw(items[0].id);
+    const won = new Set(Object.values(H.results));
+    let pool = recips().map(p => p.n).filter(n => !won.has(n) && H.lucky[n] != null);
+    if (!pool.length) { toast('번호를 고른 참가자가 없습니다'); return; }
+    const order0 = shuffle(pool), batch = [];
+    for (const g of [...items.filter(x => x.a), ...items.filter(x => !x.a)]) {
+      if (!pool.length) break;
+      const w = winnerFor(g, G, pool); H.results[g.id] = w; H.order.push(g.id); pool = pool.filter(n => n !== w); batch.push({ gid: g.id, w });
+    }
+    batch.sort((a, b) => G.findIndex(g => g.id === a.gid) - G.findIndex(g => g.id === b.gid));
+    H.cur = { seq: ++H.seq, gid: batch[batch.length - 1].gid, w: batch[batch.length - 1].w, order: order0, batch, e: items[0].e, title: `${baseName(items[0])} ${batch.length}개`, at: Date.now() + 300 };
+    tab = 'run'; render(); window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function drawAll() {
     if (spinning(state())) return;
@@ -517,19 +539,22 @@ function host() {
     if (tab === 'run') {
       const G = gifts(), N = nums(), busy = spinning(S);
       body = stageHTML(S)
-        + `<div class="panel"><div class="flex"><button class="btn" id="qrb">참가 QR</button><button class="ghost" id="cpy">링크 복사</button></div>
+        + `<div class="panel"><div class="flex"><button class="btn" id="qrb">참가 QR</button><button class="ghost" id="cpy">링크 공유</button></div>
            <p class="muted" style="margin:10px 0 0">접속 ${joined}/${P.length} · 추첨 대상 ${recips().filter(p => H.lucky[p.n] != null).length}명 · 진행 ${Object.keys(H.results).length}/${G.length}<span class="mdot" style="background:${H.mode === 'real' ? '#ff4d6a' : '#3ddc84'}"></span></p></div>`
-        + `<div class="panel"><div class="flex" style="margin-bottom:10px"><h2 style="margin:0">상품을 눌러 추첨</h2><button class="ghost small" id="peek" style="flex:none">${peek ? '숨기기' : '몰래보기'}</button></div><div class="list">${G.map(g => {
-            const w = H.results[g.id], hideW = busy && S.cur.gid === g.id;
-            const hint = peek && !w ? `<span class="hint">${g.t === 'good' ? '좋음' : '보통'} · ${H.mode === 'real' ? (g.a ? '→ ' + esc(g.a) : (g.t === 'good' ? '전입' : '기존') + ' 랜덤') : '완전 랜덤(연습)'}</span>` : '';
-            return `<button class="row ${w && !hideW ? 'done' : ''}" data-g="${g.id}" ${w || busy ? 'disabled' : ''}><span class="e">${esc(g.e)}</span><span class="n">${H.priv ? `<span class="num">${N[g.id]}번</span>` : ''}${esc(g.n)}${hint}</span><span class="w ${w && !hideW ? '' : 'wait'}">${w && !hideW ? `<b class="bn">${pad(H.lucky[w])}</b> ${esc(w)}` : busy ? '' : '추첨 ›'}</span></button>`;
+        + `<div class="panel"><div class="flex" style="margin-bottom:10px"><h2 style="margin:0">상품을 눌러 추첨</h2><button class="ghost small" id="peek" style="flex:none">${peek ? '숨기기' : '몰래보기'}</button></div><div class="list">${[...new Set(G.map(grpKey))].map(key => {
+            const items = G.filter(g => grpKey(g) === key), f = items[0];
+            const inSpin = g => busy && (S.cur.batch ? S.cur.batch.some(x => x.gid === g.id) : S.cur.gid === g.id);
+            const left = items.filter(g => !H.results[g.id]).length;
+            const hint = peek && left ? `<span class="hint">${f.t === 'good' ? '좋음' : '보통'} · ${H.mode === 'real' ? (items.some(g => g.a && !H.results[g.id]) ? '지정: ' + items.filter(g => g.a && !H.results[g.id]).map(g => esc(g.a)).join(', ') : (f.t === 'good' ? '전입' : '기존') + ' 랜덤') : '완전 랜덤(연습)'}</span>` : '';
+            const wins = items.filter(g => H.results[g.id] && !inSpin(g)).map(g => `<span class="hint" style="color:#cfd8ee"><b class="bn">${pad(H.lucky[H.results[g.id]])}</b>${peek ? ' ' + esc(H.results[g.id]) : ''}${items.length > 1 ? ' · ' + esc(g.n) : ''}</span>`).join('');
+            return `<button class="row ${left ? '' : 'done'}" data-grp="${esc(key)}" ${!left || busy ? 'disabled' : ''}><span class="e">${esc(f.e)}</span><span class="n">${esc(items.length > 1 ? baseName(f) : f.n)}${items.length > 1 ? ` <span class="muted">×${items.length}</span>` : ''}${hint}${wins}</span><span class="w ${left ? '' : 'wait'}">${left ? (busy ? '' : (items.length > 1 && left > 1 ? `${left}명 추첨 ›` : '추첨 ›')) : '완료'}</span></button>`;
           }).join('')}</div>
           <div class="flex" style="margin-top:12px"><button class="btn" id="all" ${!busy && G.some(g => !H.results[g.id]) ? '' : 'disabled'}>남은 선물 일괄 추첨</button></div>
           <button class="ghost small" id="undo" style="width:100%;margin-top:8px" ${H.order.length && !busy ? '' : 'disabled'}>마지막 추첨 취소</button></div>`;
     } else if (tab === 'ppl') {
       body = `<div class="panel"><h2>참가자 접속 현황</h2><p class="muted">이름을 잘못 고른 사람은 [해제]를 눌러주세요.</p>
-        <div class="who">${P.map(p => `<span class="chip ${H.claims[p.n] ? 'on' : 'off'}">${H.lucky[p.n] != null ? `<b class="bn">${pad(H.lucky[p.n])}</b>` : ''}${esc(p.n)}${p.g === 'obs' ? ' <small class="muted">참관</small>' : p.g === 'abs' ? ' <small class="muted">불참</small>' : ''}${String(H.claims[p.n] || '').startsWith('p:') ? ' <small class="muted">대리</small>' : ''}${H.claims[p.n] ? `<button data-rel="${esc(p.n)}">해제</button>` : ''}${(p.g === 'new' || p.g === 'old') && H.lucky[p.n] == null && !H.claims[p.n] ? `<button data-give="${esc(p.n)}">번호 주기</button>` : ''}</span>`).join('')}</div>
-        <p class="muted" style="margin-bottom:0">번호를 고른 사람만 추첨됩니다. 폰이 없거나 입장을 못 하는 참석자는 [번호 주기]를 누르세요. 현재 추첨 대상 ${recips().filter(p => H.lucky[p.n] != null).length}명.</p></div>`;
+        <div class="who">${P.map(p => `<span class="chip ${H.claims[p.n] ? 'on' : 'off'}">${H.lucky[p.n] != null ? `<b class="bn">${pad(H.lucky[p.n])}</b>` : ''}${esc(p.n)}${p.g === 'obs' ? ' <small class="muted">참관</small>' : p.g === 'abs' ? ' <small class="muted">불참</small>' : ''}${String(H.claims[p.n] || '').startsWith('p:') ? ' <small class="muted">대리</small>' : ''}${H.claims[p.n] ? `<button data-rel="${esc(p.n)}">해제</button>` : ''}${(p.g === 'new' || p.g === 'old') && H.lucky[p.n] == null && !H.claims[p.n] ? `<button data-give="${esc(p.n)}">번호 고르기</button>` : ''}</span>`).join('')}</div>
+        <p class="muted" style="margin-bottom:0">번호를 고른 사람만 추첨됩니다. 폰이 없거나 입장을 못 하는 참석자는 [번호 고르기]를 누르세요. 현재 추첨 대상 ${recips().filter(p => H.lucky[p.n] != null).length}명.</p></div>`;
     } else {
       const c = checks();
       body = `<div class="panel"><h2>추첨 모드</h2><div class="seg"><button data-m="test" class="${H.mode === 'test' ? 'on' : ''}">연습</button><button data-m="real" class="${H.mode === 'real' ? 'on' : ''}">본게임</button></div>
@@ -554,16 +579,27 @@ function host() {
     if (tab === 'run') { onFinish = () => render(); runStage(S, null); }
     const on = (id, fn) => { const el = $('#' + id); if (el) el.onclick = fn; };
     document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
-    document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => draw(b.dataset.g));
+    document.querySelectorAll('[data-grp]').forEach(b => b.onclick = () => drawGroup(b.dataset.grp));
     document.querySelectorAll('[data-rel]').forEach(b => b.onclick = () => { const n = b.dataset.rel; confirmBox(`'${n}' 선택을 해제할까요? (번호도 초기화됩니다)`, () => { delete H.claims[n]; if (!Object.values(H.results).includes(n)) delete H.lucky[n]; render(); }); });
-    document.querySelectorAll('[data-give]').forEach(b => b.onclick = () => { giveNum(b.dataset.give); render(); });
+    document.querySelectorAll('[data-give]').forEach(b => b.onclick = () => {
+      const n = b.dataset.give, used = new Set(Object.values(H.lucky));
+      $('#modal').innerHTML = `<div class="modal"><div class="panel"><h2>${esc(n)} 님 번호 고르기</h2><div class="ngrid">${Array.from({ length: maxNum() }, (_, i) => i + 1).map(k => `<button data-hk="${k}" ${used.has(k) ? 'disabled' : ''}>${pad(k)}</button>`).join('')}</div><button class="ghost small" id="mno" style="width:100%;margin-top:12px">취소</button></div></div>`;
+      document.querySelectorAll('[data-hk]').forEach(x => x.onclick = () => { H.lucky[n] = +x.dataset.hk; $('#modal').innerHTML = ''; render(); });
+      $('#mno').onclick = () => $('#modal').innerHTML = '';
+    });
     document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { H.mode = b.dataset.m; render(); });
     document.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => { H.priv = b.dataset.pv === '1'; render(); });
     const pt = $('#pt'), gt = $('#gt');
     if (pt) pt.oninput = () => { H.dp = pt.value; save(); };
     if (gt) gt.oninput = () => { H.dg = gt.value; save(); };
     on('qrb', showQR);
-    on('cpy', async () => { try { await navigator.clipboard.writeText(link()); toast('참가 링크를 복사했습니다.'); } catch { toast(link()); } });
+    on('cpy', async () => {
+      const L = link();
+      if (navigator.share) { try { await navigator.share({ title: '럭키드로우', text: '럭키드로우 참가 링크', url: L }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      try { await navigator.clipboard.writeText(L); toast('참가 링크를 복사했습니다. 단톡방에 붙여넣으세요.'); return; } catch {}
+      $('#modal').innerHTML = `<div class="modal"><div class="panel"><h2>참가 링크</h2><p class="muted">아래 칸을 길게 눌러 전체 선택 후 복사하세요.</p><textarea id="lk" readonly style="min-height:90px">${esc(L)}</textarea><button class="btn" id="mok" style="margin-top:10px">닫기</button></div></div>`;
+      const lk = $('#lk'); lk.focus(); lk.select(); $('#mok').onclick = () => $('#modal').innerHTML = '';
+    });
     on('peek', () => { peek = !peek; render(); });
     on('undo', () => confirmBox('마지막 추첨을 취소할까요? (일괄 추첨이었다면 그 결과 전체가 취소됩니다)', undo));
     on('all', () => confirmBox(`남은 선물 ${gifts().filter(g => !H.results[g.id]).length}개를 한 번에 추첨할까요?`, drawAll));
