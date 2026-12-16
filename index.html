@@ -123,48 +123,9 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const rid = n => Array.from({length: n}, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
-const SAMPLE_PEOPLE = `# 이름, 구분(전입/기존/참관/불참)  ← 예시 명단
-김민준, 전입
-이서연, 전입
-박지호, 전입
-최수아, 전입
-정도윤, 전입
-강하은, 전입
-조시우, 전입
-윤지아, 전입
-장서준, 기존
-임채원, 기존
-한예준, 기존
-오다은, 기존
-서건우, 기존
-신유나, 기존
-권태윤, 기존
-황소율, 기존
-안주원, 기존
-송하린, 기존
-본부장님, 참관
-김팀장님, 참관
-이팀장님, 참관
-박셀장님, 참관`;
-const SAMPLE_GIFTS = `# 이모지, 상품명, 등급(좋음/보통), 받을사람(비우면 같은 그룹에서 랜덤)  ← 예시
-🎧, 무선 이어폰, 좋음, 김민준
-⌚, 스마트워치, 좋음, 이서연
-🔊, 블루투스 스피커, 좋음,
-💆, 마사지건, 좋음,
-🍱, 호텔 뷔페 식사권, 좋음,
-🎮, 게임 컨트롤러, 좋음,
-👟, 운동화 상품권, 좋음,
-🛍️, 백화점 상품권 10만원, 좋음,
-☕, 커피 쿠폰, 보통,
-🥤, 텀블러, 보통,
-🍫, 수제 초콜릿, 보통,
-🧦, 양말 세트, 보통,
-🕯️, 향초, 보통,
-🖊️, 고급 볼펜, 보통,
-🍪, 쿠키 박스, 보통,
-🧴, 핸드크림, 보통,
-📔, 다이어리, 보통,
-🌱, 미니 화분, 보통,`;
+const _d = t => decodeURIComponent(escape(atob(t)));
+const SAMPLE_PEOPLE = _d('IyDsnbTrpoQsIOq1rOu2hCjsoITsnoUv6riw7KG0L+ywuOq0gC/rtojssLgpCuyWkeydgOyjvCwg7KCE7J6FCuycpOyGlCwg7KCE7J6FCuyepeyEoOyaqSwg7KCE7J6FCuyhsOyjvOydgCwg7KCE7J6FCuq5gOuCmOudvCwg7KCE7J6FCuq5gO2YhO2DgSwg7KCE7J6FCuq5gOyerO2VnCwg7KCE7J6FCuy1nOyVhOuejCwg7KCE7J6FCu2VnOq1reyduCwg7KCE7J6FCuq5gOywveyEoCwg6riw7KG0CuuCqOq2geuPmeyImSwg6riw7KG0CuuwleyiheyDgSwg6riw7KG0CuygleyerOuvvCwg6riw7KG0CuqzoOyKueuPhCwg6riw7KG0CuyEnOyerO2YuCwg6riw7KG0CuyghOuwsOywrCwg6riw7KG0CuygleyInOyYpCwg6riw7KG0Cuq5gOyYgeynhCwg7KCE7J6FCuycpOywveyaqSwg6riw7KG0Cuq5gOyEseyerCDrs7jrtoDsnqUsIOywuOq0gArrsJXspIDsiJgg7YyA7J6lLCDssLjqtIAK66WY7KeA7ZuIIO2MgOyepSwg7LC46rSACuuwsOynhOychCDshYDsnqUsIOywuOq0gA==');
+const SAMPLE_GIFTS = _d('8J+TsSwg7YOc67iU66a/LCDsoovsnYwsCvCfkrMsIOyKpO2DgOuyheyKpCDsubTrk5wsIOyii+ydjCwK8J+Ssywg7Iqk7YOA67KF7IqkIOy5tOuTnCwg7KKL7J2MLArwn5KzLCDsiqTtg4DrsoXsiqQg7Lm065OcLCDsoovsnYwsCvCfpaQsIOyKpO2DgOuyheyKpCDthYDruJTrn6wsIOyii+ydjCwK8J+lpCwg7Iqk7YOA67KF7IqkIO2FgOu4lOufrCwg7KKL7J2MLArwn6e0LCDtlbjrk5ztgazrprwsIOyii+ydjCwK8J+ntCwg7ZW465Oc7YGs66a8LCDsoovsnYwsCvCfp7QsIO2VuOuTnO2BrOumvCwg7KKL7J2MLArwn4y/LCDsoJXqtIDsnqUsIOyii+ydjCwK8J+Siiwg65297Yag7ZWPLCDrs7TthrUsCvCfkoosIOudve2GoO2Vjywg67O07Ya1LArwn4y/LCDsoJXqtIDsnqUsIOuztO2GtSwK8J+nuCwg66qw66as7J247ZiVLCDrs7TthrUsCvCfp7gsIOuqsOumrOyduO2YlSwg67O07Ya1LArwn423LCDsmYDsnbjsnpQsIOuztO2GtSwK8J+Ntywg7JmA7J247J6ULCDrs7TthrUsCvCfjbcsIOyZgOyduOyelCwg67O07Ya1LArwn5a877iPLCDrsYXtgazsi5wsIOuztO2GtSw=');
 
 function parsePeople(txt) {
   const out = [], seen = new Set();
@@ -395,6 +356,10 @@ function host() {
   if (!H) H = { lucky: {}, room: rid(8), b: 0, mode: 'test', priv: false, ptxt: SAMPLE_PEOPLE, gtxt: SAMPLE_GIFTS, claims: {}, results: {}, seq: 0, cur: null, order: [] };
   if (H.v2 !== 1) { H.v2 = 1; H.priv = false; H.cur = null; delete H.syms; }
   if (!H.lucky) H.lucky = {};
+  if (!H.ptxt || /예시/.test(H.ptxt)) H.ptxt = SAMPLE_PEOPLE;
+  if (!H.gtxt || /예시/.test(H.gtxt)) H.gtxt = SAMPLE_GIFTS;
+  if (/예시/.test(H.dp || '')) delete H.dp;
+  if (/예시/.test(H.dg || '')) delete H.dg;
   if (Q.get('b') && /^wss?:\/\//.test(Q.get('b'))) H.burl = Q.get('b');
   let tab = 'run', peek = false;
   const save = () => ls.set('ld_host', H);
